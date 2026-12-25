@@ -166,7 +166,8 @@ async function loadPortraitMosaic(config, githubData, theme) {
   if (imgBuffer) {
     try {
       const { data } = await sharp(imgBuffer)
-        .resize(size, size, { fit: 'cover' })
+        .resize(size, size, { fit: 'cover', position: 'top' })
+        .normalize()
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
@@ -188,23 +189,23 @@ async function loadPortraitMosaic(config, githubData, theme) {
           const b = data[off + 2];
           const a = data[off + 3];
 
-          // Circular/squircle framing for clean portrait silhouette
+          // Circular framing for clean portrait silhouette
           const dx = (x - (size - 1) / 2) / (size / 2);
           const dy = (y - (size - 1) / 2) / (size / 2);
           const dist = Math.sqrt(dx * dx + dy * dy);
-          if (a < 100 || dist > 1.05) {
+          if (a < 100 || dist > 0.98) {
             grid[y][x] = -1;
             continue;
           }
 
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          const isOuterCorner = dist > 0.85 && Math.abs(lum - bgLum) < 18;
-          if (isOuterCorner) {
+          const isOuterBg = dist > 0.82 && Math.abs(lum - bgLum) < 22;
+          if (isOuterBg || lum < 18) {
             grid[y][x] = -1;
             continue;
           }
 
-          const norm = Math.max(0, Math.min(1, lum / 255));
+          const norm = Math.max(0, Math.min(1, (lum - 18) / 237));
           const shadeIdx = Math.min(6, Math.floor(norm * 7));
           grid[y][x] = shadeIdx;
         }
