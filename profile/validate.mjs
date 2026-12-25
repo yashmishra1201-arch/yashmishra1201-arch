@@ -109,7 +109,7 @@ async function main() {
   // 2. Check README references & layout
   const imgMatches = [...readmeRaw.matchAll(/srcset="(cards\/[^"]+)"|src="(cards\/[^"]+)"/g)];
   for (const m of imgMatches) {
-    const rel = m[1] || m[2];
+    const rel = (m[1] || m[2]).split('?')[0];
     const target = path.join(ROOT_DIR, rel);
     try {
       await fs.access(target);
