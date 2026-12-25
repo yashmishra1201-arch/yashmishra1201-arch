@@ -160,13 +160,24 @@ async function loadPortraitMosaic(config, githubData, theme) {
   }
 
   const shades = buildSevenShades(theme);
-  const size = 40;
+  const size = 80;
   const grid = Array.from({ length: size }, () => Array(size).fill(-1));
 
   if (imgBuffer) {
     try {
+      const meta = await sharp(imgBuffer).metadata();
+      const imgW = meta.width || 1000;
+      const imgH = meta.height || 1000;
+      // Crop closer to the subject (upper-center portrait) so facial features are clear
+      const cropSize = Math.round(Math.min(imgW, imgH) * 0.74);
+      const left = Math.max(0, Math.round((imgW - cropSize) / 2));
+      const top = Math.max(0, Math.round((imgH - cropSize) * 0.25));
+
       const { data } = await sharp(imgBuffer)
-        .resize(size, size, { fit: 'cover', position: 'top' })
+        .extract({ left, top, width: cropSize, height: cropSize })
+        .resize(size, size, { fit: 'cover', kernel: 'lanczos3' })
+        .sharpen({ sigma: 1.0 })
+        .gamma(1.15)
         .normalize()
         .ensureAlpha()
         .raw()
@@ -193,24 +204,24 @@ async function loadPortraitMosaic(config, githubData, theme) {
           const dx = (x - (size - 1) / 2) / (size / 2);
           const dy = (y - (size - 1) / 2) / (size / 2);
           const dist = Math.sqrt(dx * dx + dy * dy);
-          if (a < 100 || dist > 0.98) {
+          if (a < 100 || dist > 0.99) {
             grid[y][x] = -1;
             continue;
           }
 
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          const isOuterBg = dist > 0.82 && Math.abs(lum - bgLum) < 22;
-          if (isOuterBg || lum < 18) {
+          const isOuterBg = dist > 0.86 && Math.abs(lum - bgLum) < 20;
+          if (isOuterBg || lum < 14) {
             grid[y][x] = -1;
             continue;
           }
 
-          const norm = Math.max(0, Math.min(1, (lum - 18) / 237));
+          const norm = Math.max(0, Math.min(1, (lum - 14) / 241));
           const shadeIdx = Math.min(6, Math.floor(norm * 7));
           grid[y][x] = shadeIdx;
         }
       }
-      return { grid, shades };
+      return { grid, shades, size };
     } catch {
       // Fallback below
     }
@@ -219,15 +230,15 @@ async function loadPortraitMosaic(config, githubData, theme) {
   // Deterministic stylized monogram mosaic fallback if offline & no local photo
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const dx = (x - 19.5) / 18;
-      const dy = (y - 19.5) / 18;
+      const dx = (x - (size - 1) / 2) / (size * 0.45);
+      const dy = (y - (size - 1) / 2) / (size * 0.45);
       const d = Math.sqrt(dx * dx + dy * dy);
       if (d <= 0.95) {
         grid[y][x] = Math.min(6, Math.max(0, Math.floor((1 - d) * 6)));
       }
     }
   }
-  return { grid, shades };
+  return { grid, shades, size };
 }
 
 class FontEmbedder {
@@ -307,22 +318,23 @@ function wrapSvg({ width, height, theme, fontCss, extraCss, body, title }) {
 async function renderHeaderCard(config, githubData, theme, fontEmbedder) {
   const width = 1280;
   const height = 420;
-  const { grid, shades } = await loadPortraitMosaic(config, githubData, theme);
+  const { grid, shades, size } = await loadPortraitMosaic(config, githubData, theme);
 
-  const cellSize = 7.4;
-  const cellPitch = 8.4;
+  const cellPitch = 336 / size;
+  const cellSize = (cellPitch * 0.86).toFixed(2);
   const mosaicX = 48;
   const mosaicY = 42;
 
+  const delayClasses = Array.from({ length: 24 }, (_, i) => `.md${i}{animation-delay:${(i * 0.05).toFixed(2)}s}`).join('');
   let mosaicSvg = '';
-  for (let y = 0; y < 40; y++) {
-    for (let x = 0; x < 40; x++) {
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
       const shadeIdx = grid[y][x];
       if (shadeIdx < 0) continue;
-      const delay = (((x + y) % 24) * 0.06).toFixed(2);
+      const dIdx = (x + y) % 24;
       const px = (mosaicX + x * cellPitch).toFixed(1);
       const py = (mosaicY + y * cellPitch).toFixed(1);
-      mosaicSvg += `<rect x="${px}" y="${py}" width="${cellSize}" height="${cellSize}" rx="1.6" fill="${shades[shadeIdx]}" style="transform-box:fill-box;transform-origin:center;animation:buildCycle 12s ease-in-out ${delay}s infinite"/>`;
+      mosaicSvg += `<rect x="${px}" y="${py}" width="${cellSize}" height="${cellSize}" rx="0.9" fill="${shades[shadeIdx]}" class="m md${dIdx}"/>`;
     }
   }
 
@@ -385,6 +397,8 @@ async function renderHeaderCard(config, githubData, theme, fontEmbedder) {
   `;
 
   const extraCss = `
+    .m { transform-box: fill-box; transform-origin: center; animation: buildCycle 12s ease-in-out infinite; }
+    ${delayClasses}
     @keyframes lightSweep {
       0%, 15% { transform: translateX(0px); }
       45%, 100% { transform: translateX(1750px); }
