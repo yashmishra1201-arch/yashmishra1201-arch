@@ -989,9 +989,9 @@ async function renderFooterCard(theme, fontEmbedder) {
 
 function generateReadme(config, githubData, socialButtons) {
   const pictureBlock = (fileBase, alt, widthAttr) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="cards/${fileBase}-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="cards/${fileBase}-light.svg" />
-  <img src="cards/${fileBase}-dark.svg" alt="${esc(alt)}" width="${widthAttr}" />
+  <source media="(prefers-color-scheme: dark)" srcset="cards/${fileBase}-dark.svg?v=2" />
+  <source media="(prefers-color-scheme: light)" srcset="cards/${fileBase}-light.svg?v=2" />
+  <img src="cards/${fileBase}-dark.svg?v=2" alt="${esc(alt)}" width="${widthAttr}" />
 </picture>`;
 
   const projectLinks = config.projects.map((p) => {
