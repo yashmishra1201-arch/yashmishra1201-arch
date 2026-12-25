@@ -1,0 +1,123 @@
+{
+  "name": "Yash Mishra",
+  "headerName": "YASH",
+  "username": "yashmishra1201-arch",
+  "role": "Full-Stack Developer | Software Developer | AI & Technology Enthusiast",
+  "location": "Delhi NCR, India",
+  "email": "yashkmishra1201@gmail.com",
+  "githubUrl": "https://github.com/yashmishra1201-arch",
+  "linkedinUrl": "https://www.linkedin.com/in/yash-mishra-a95a32435/",
+  "instagramUrl": "",
+  "website": "https://www.atozonlinetutors.com/",
+  "photo": {
+    "customPhotoPath": "profile/photo.jpg",
+    "fallbackToGitHubAvatar": true
+  },
+  "about": [
+    {
+      "hash": "a7f3c91",
+      "ref": "HEAD -> main",
+      "date": null,
+      "message": "Building full-stack applications, modern websites and scalable software platforms."
+    },
+    {
+      "hash": "8e2b40d",
+      "ref": null,
+      "date": null,
+      "message": "Exploring AI-assisted development, backend engineering, database architecture and emerging technologies."
+    },
+    {
+      "hash": "5d19a6e",
+      "ref": null,
+      "date": null,
+      "message": "Developing practical applications with authentication, database integration, media delivery and production deployment."
+    },
+    {
+      "hash": "2c84f10",
+      "ref": null,
+      "date": null,
+      "message": "Exploring programming, building software projects and solving real-world problems."
+    }
+  ],
+  "techStack": [
+    { "name": "Python", "slug": "python", "category": "Programming" },
+    { "name": "C", "slug": "c", "category": "Programming" },
+    { "name": "C++", "slug": "cplusplus", "category": "Programming" },
+    { "name": "JavaScript", "slug": "javascript", "category": "Programming" },
+    { "name": "TypeScript", "slug": "typescript", "category": "Programming" },
+    { "name": "HTML5", "slug": "html5", "category": "Programming" },
+    { "name": "CSS3", "slug": "css", "category": "Programming" },
+    { "name": "Node.js", "slug": "nodedotjs", "category": "Backend & Databases" },
+    { "name": "PostgreSQL", "slug": "postgresql", "category": "Backend & Databases" },
+    { "name": "Supabase", "slug": "supabase", "category": "Backend & Databases" },
+    { "name": "Neon", "slug": "neon", "category": "Backend & Databases" },
+    { "name": "Drizzle ORM", "slug": "drizzle", "category": "Backend & Databases" },
+    { "name": "Git", "slug": "git", "category": "Development & Deployment" },
+    { "name": "GitHub", "slug": "github", "category": "Development & Deployment" },
+    { "name": "VS Code", "slug": "visualstudiocode", "category": "Development & Deployment" },
+    { "name": "Vercel", "slug": "vercel", "category": "Development & Deployment" },
+    { "name": "Mux", "slug": "mux", "category": "Development & Deployment" },
+    { "name": "Google OAuth", "slug": "google", "category": "Additional" },
+    { "name": "Webhooks", "slug": "webhooks", "category": "Additional" },
+    { "name": "GSAP", "slug": "greensock", "category": "Additional" },
+    { "name": "Motion", "slug": "framer", "category": "Additional" }
+  ],
+  "projects": [
+    {
+      "id": "project-1",
+      "name": "A to Z Online Tutors",
+      "repoName": null,
+      "url": "https://www.atozonlinetutors.com/",
+      "statusLabel": "Live Website",
+      "primaryLanguage": "TypeScript",
+      "description": "Independently designed, developed and deployed an online tutoring platform with faculty profiles, subject discovery, demo-class enquiries and admin content management.",
+      "tags": ["Supabase", "Google OAuth", "Mux & Vercel"]
+    },
+    {
+      "id": "project-2",
+      "name": "Campus Meals",
+      "repoName": "campus-meals",
+      "url": "https://github.com/yashmishra1201-arch/campus-meals",
+      "statusLabel": "Public Repository",
+      "primaryLanguage": "TypeScript",
+      "description": "Full-stack campus food ordering, meal subscription and delivery platform with QR-based meal verification, server-side validation, wallets and role dashboards.",
+      "tags": ["Node.js", "PostgreSQL", "Drizzle & Neon"]
+    },
+    {
+      "id": "project-3",
+      "name": "Sehat Setu",
+      "repoName": null,
+      "url": null,
+      "statusLabel": "SIH 2026 Concept (#26133)",
+      "primaryLanguage": "TypeScript",
+      "description": "Smart India Hackathon 2026 healthcare continuity platform for rural triage queues, patient follow-ups, referrals, medicine stock monitoring and multilingual voice access.",
+      "tags": ["Offline-First", "EN / HI / TA", "Voice Assist"]
+    },
+    {
+      "id": "project-4",
+      "name": "DyslexiMate",
+      "repoName": null,
+      "url": null,
+      "statusLabel": "AI Learning Concept",
+      "primaryLanguage": "Python",
+      "description": "Multilingual AI-assisted learning platform for children with reading and writing difficulties, featuring speech-to-text, text-to-speech, gamified exercises and progress tracking.",
+      "tags": ["Speech AI", "Multilingual", "Dashboards"]
+    }
+  ],
+  "themes": {
+    "dark": {
+      "bg": "#140A0B",
+      "border": "#2E1A1C",
+      "text": "#FBF3EC",
+      "secondaryText": "#A98F8B",
+      "squares": ["#24100F", "#5A0D12", "#9A1218", "#E1141A", "#FF5A5E"]
+    },
+    "light": {
+      "bg": "#FBF3EC",
+      "border": "#EAD3CC",
+      "text": "#1E0B0C",
+      "secondaryText": "#7A5E5A",
+      "squares": ["#F1E2DD", "#F7C6BF", "#F08A80", "#E1141A", "#9A0B10"]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "yashmishra1201-arch-profile",
+  "version": "1.0.0",
+  "description": "Animated SVG GitHub profile README generator for Yash Mishra",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "fetch": "node profile/fetch.mjs",
+    "render": "node profile/render.mjs",
+    "validate": "node profile/validate.mjs",
+    "preview": "node preview/server.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "6.0.0",
+    "fast-xml-parser": "5.12.2",
+    "sharp": "0.35.6",
+    "simple-icons": "16.41.0",
+    "subset-font": "2.10.0"
+  }
+}

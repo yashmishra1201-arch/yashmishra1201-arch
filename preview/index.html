@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yash Mishra — GitHub Profile Preview</title>
+  <style>
+    :root {
+      --page-bg: #f6f8fa;
+      --container-bg: #ffffff;
+      --container-border: #d0d7de;
+      --text-color: #1f2328;
+      --muted-color: #656d76;
+    }
+    body.dark {
+      --page-bg: #0d1117;
+      --container-bg: #0d1117;
+      --container-border: #30363d;
+      --text-color: #e6edf3;
+      --muted-color: #8b949e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--page-bg);
+      color: var(--text-color);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .toolbar {
+      max-width: 980px;
+      margin: 0 auto 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--container-bg);
+      border: 1px solid var(--container-border);
+      border-radius: 10px;
+    }
+    .toolbar h1 {
+      font-size: 16px;
+      margin: 0;
+    }
+    .toolbar-sub {
+      font-size: 12px;
+      color: var(--muted-color);
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--container-border);
+      background: var(--page-bg);
+      color: var(--text-color);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button.active {
+      background: #e1141a;
+      border-color: #e1141a;
+      color: #ffffff;
+    }
+    /* Match GitHub README width (~896px inside profile box) */
+    .readme-frame {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px;
+      background: var(--container-bg);
+      border: 1px solid var(--container-border);
+      border-radius: 10px;
+      text-align: center;
+    }
+    .readme-frame img {
+      max-width: 100%;
+      height: auto;
+      vertical-align: middle;
+    }
+    .row-2 {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+    .row-2 > * {
+      width: 49%;
+      min-width: 280px;
+    }
+    .row-2 img {
+      width: 100%;
+    }
+    .row-social {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+    .row-social a {
+      width: 23%;
+      min-width: 150px;
+      display: inline-block;
+    }
+    .row-social img {
+      width: 100%;
+    }
+    .spacer {
+      height: 14px;
+    }
+  </style>
+</head>
+<body class="dark">
+  <div class="toolbar">
+    <div>
+      <h1>GitHub Profile README — Local Preview</h1>
+      <div class="toolbar-sub">Local preview only. Not deployed or committed.</div>
+    </div>
+    <div class="controls">
+      <button id="btn-dark" class="active" type="button">Dark Theme</button>
+      <button id="btn-light" type="button">Light Theme</button>
+      <button id="btn-restart" type="button">Restart Animations</button>
+    </div>
+  </div>
+
+  <main class="readme-frame" id="readme-root">
+    <img data-card="header" alt="Yash Mishra — Header" />
+    <div class="spacer"></div>
+    <img data-card="about" alt="About Me — Git Commit History" />
+    <div class="spacer"></div>
+    <img data-card="stack" alt="Technology Stack" />
+    <div class="row-2">
+      <img data-card="stats" alt="GitHub Statistics" />
+      <img data-card="languages" alt="Programming Languages Breakdown" />
+    </div>
+    <img data-card="streak" alt="Contribution Streak and Calendar" />
+    <div class="spacer"></div>
+    <img data-card="projects-heading" alt="Featured Projects" />
+    <div class="row-2">
+      <a href="https://www.atozonlinetutors.com/" target="_blank" rel="noopener noreferrer">
+        <img data-card="project-1" alt="A to Z Online Tutors" />
+      </a>
+      <a href="https://github.com/yashmishra1201-arch/campus-meals" target="_blank" rel="noopener noreferrer">
+        <img data-card="project-2" alt="Campus Meals" />
+      </a>
+    </div>
+    <div class="row-2">
+      <img data-card="project-3" alt="Sehat Setu" />
+      <img data-card="project-4" alt="DyslexiMate" />
+    </div>
+    <div class="row-social">
+      <a href="https://github.com/yashmishra1201-arch" target="_blank" rel="noopener noreferrer">
+        <img data-card="link-github" alt="GitHub" />
+      </a>
+      <a href="https://www.linkedin.com/in/yash-mishra-a95a32435/" target="_blank" rel="noopener noreferrer">
+        <img data-card="link-linkedin" alt="LinkedIn" />
+      </a>
+      <a href="mailto:yashkmishra1201@gmail.com">
+        <img data-card="link-email" alt="Email" />
+      </a>
+      <a href="https://www.atozonlinetutors.com/" target="_blank" rel="noopener noreferrer">
+        <img data-card="link-website" alt="Portfolio Website" />
+      </a>
+    </div>
+    <img data-card="footer" alt="Footer" />
+  </main>
+
+  <script>
+    let currentTheme = 'dark';
+    const imgs = Array.from(document.querySelectorAll('img[data-card]'));
+    const btnDark = document.getElementById('btn-dark');
+    const btnLight = document.getElementById('btn-light');
+    const btnRestart = document.getElementById('btn-restart');
+
+    function applyTheme(theme, bustCache = false) {
+      currentTheme = theme;
+      document.body.className = theme;
+      btnDark.classList.toggle('active', theme === 'dark');
+      btnLight.classList.toggle('active', theme === 'light');
+      const suffix = bustCache ? `?t=${Date.now()}` : '';
+      for (const img of imgs) {
+        const name = img.getAttribute('data-card');
+        img.src = `../cards/${name}-${theme}.svg${suffix}`;
+      }
+    }
+
+    btnDark.addEventListener('click', () => applyTheme('dark'));
+    btnLight.addEventListener('click', () => applyTheme('light'));
+    btnRestart.addEventListener('click', () => applyTheme(currentTheme, true));
+
+    applyTheme('dark');
+  </script>
+</body>
+</html>
