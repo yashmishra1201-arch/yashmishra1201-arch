@@ -160,7 +160,7 @@ async function loadPortraitMosaic(config, githubData, theme) {
   }
 
   const shades = buildSevenShades(theme);
-  const size = 80;
+  const size = 40;
   const grid = Array.from({ length: size }, () => Array(size).fill(-1));
 
   if (imgBuffer) {
@@ -989,9 +989,9 @@ async function renderFooterCard(theme, fontEmbedder) {
 
 function generateReadme(config, githubData, socialButtons) {
   const pictureBlock = (fileBase, alt, widthAttr) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="cards/${fileBase}-dark.svg?v=3" />
-  <source media="(prefers-color-scheme: light)" srcset="cards/${fileBase}-light.svg?v=3" />
-  <img src="cards/${fileBase}-dark.svg?v=3" alt="${esc(alt)}" width="${widthAttr}" />
+  <source media="(prefers-color-scheme: dark)" srcset="cards/${fileBase}-dark.svg?v=4" />
+  <source media="(prefers-color-scheme: light)" srcset="cards/${fileBase}-light.svg?v=4" />
+  <img src="cards/${fileBase}-dark.svg?v=4" alt="${esc(alt)}" width="${widthAttr}" />
 </picture>`;
 
   const projectLinks = config.projects.map((p) => {
