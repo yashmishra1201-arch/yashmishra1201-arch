@@ -65,17 +65,38 @@ function esc(str) {
     .replace(/'/g, '&#39;');
 }
 
-function getIconPath(slug) {
+function getIconData(slug) {
   if (slug) {
     const prop = 'si' + slug.charAt(0).toUpperCase() + slug.slice(1);
     if (simpleIcons[prop]?.path) {
-      return simpleIcons[prop].path;
+      return {
+        path: simpleIcons[prop].path,
+        hex: simpleIcons[prop].hex ? `#${simpleIcons[prop].hex}` : null
+      };
     }
     if (FALLBACK_ICONS[slug]) {
-      return FALLBACK_ICONS[slug];
+      const fallbackColors = {
+        visualstudiocode: '#007ACC',
+        mux: '#FF2D55',
+        webhooks: '#E1141A',
+        linkedin: '#0A66C2',
+        mail: '#EA4335',
+        globe: '#E1141A',
+        instagram: '#E4405F'
+      };
+      return { path: FALLBACK_ICONS[slug], hex: fallbackColors[slug] || null };
     }
   }
-  return FALLBACK_ICONS.globe;
+  return { path: FALLBACK_ICONS.globe, hex: null };
+}
+
+function getContrastingBrandColor(hex, themeMode, fallbackColor) {
+  if (!hex) return fallbackColor;
+  const { r, g, b } = hexToRgb(hex);
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  if (themeMode === 'dark' && lum < 45) return '#FBF3EC';
+  if (themeMode === 'light' && lum > 220) return '#1E0B0C';
+  return hex;
 }
 
 function wrapText(text, maxCharsPerLine, maxLines = 3) {
@@ -200,18 +221,13 @@ async function loadPortraitMosaic(config, githubData, theme) {
           const b = data[off + 2];
           const a = data[off + 3];
 
-          // Circular framing for clean portrait silhouette
-          const dx = (x - (size - 1) / 2) / (size / 2);
-          const dy = (y - (size - 1) / 2) / (size / 2);
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (a < 100 || dist > 0.99) {
+          if (a < 100) {
             grid[y][x] = -1;
             continue;
           }
 
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          const isOuterBg = dist > 0.86 && Math.abs(lum - bgLum) < 20;
-          if (isOuterBg || lum < 14) {
+          if (lum < 14) {
             grid[y][x] = -1;
             continue;
           }
@@ -330,48 +346,52 @@ async function renderHeaderCard(config, githubData, theme, fontEmbedder) {
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const shadeIdx = grid[y][x];
-      if (shadeIdx < 0) continue;
       const dIdx = (x + y) % 24;
       const px = (mosaicX + x * cellPitch).toFixed(1);
       const py = (mosaicY + y * cellPitch).toFixed(1);
-      mosaicSvg += `<rect x="${px}" y="${py}" width="${cellSize}" height="${cellSize}" rx="0.9" fill="${shades[shadeIdx]}" class="m md${dIdx}"/>`;
+      if (shadeIdx < 0) {
+        mosaicSvg += `<rect x="${px}" y="${py}" width="${cellSize}" height="${cellSize}" rx="1.2" fill="${theme.squares[0]}" opacity="0.45"/>`;
+      } else {
+        mosaicSvg += `<rect x="${px}" y="${py}" width="${cellSize}" height="${cellSize}" rx="1.2" fill="${shades[shadeIdx]}" class="m md${dIdx}"/>`;
+      }
     }
   }
 
-  // 5x7 Pixel font for headerName (e.g., YASH)
+  // 5x7 Pixel font embedded inside a 29x9 contribution grid
   const nameChars = (config.headerName || 'YASH').toUpperCase().split('');
-  const pixelSize = 15;
-  const pixelPitch = 18;
-  const nameStartX = 436;
-  const nameStartY = 74;
-  let pixelNameSvg = '';
+  const gridCols = 29;
+  const gridRows = 9;
+  const gCell = 21;
+  const gPitch = 25;
+  const gridX = 436;
+  const gridY = 42;
 
+  // Mark lit cells for YASH (centered in 29x9: 4 chars * 5 cols + 3 * 2 gap = 26 cols -> startCol 1, startRow 1)
+  const litMap = Array.from({ length: gridRows }, () => Array(gridCols).fill(false));
   nameChars.forEach((ch, charIdx) => {
     const bitmap = PIXEL_FONT_5X7[ch] || PIXEL_FONT_5X7.A;
-    const charOffsetX = nameStartX + charIdx * (6 * pixelPitch + 10);
+    const baseCol = 2 + charIdx * 7;
     for (let r = 0; r < 7; r++) {
       for (let c = 0; c < 5; c++) {
-        if (bitmap[r][c] === '1') {
-          const px = charOffsetX + c * pixelPitch;
-          const py = nameStartY + r * pixelPitch;
-          const delay = (charIdx * 0.28 + (c + r) * 0.04).toFixed(2);
-          const color = r < 2 ? theme.squares[4] : r < 5 ? theme.squares[3] : theme.squares[2];
-          pixelNameSvg += `<rect x="${px}" y="${py}" width="${pixelSize}" height="${pixelSize}" rx="3" fill="${color}" style="transform-box:fill-box;transform-origin:center;animation:buildCycle 12s ease-in-out ${delay}s infinite"/>`;
+        if (bitmap[r][c] === '1' && baseCol + c < gridCols) {
+          litMap[1 + r][baseCol + c] = true;
         }
       }
     }
   });
 
-  // Animated contribution-style grid strip on the right
-  let bgGridSvg = '';
-  const stripX = 436;
-  const stripY = 296;
-  for (let col = 0; col < 38; col++) {
-    for (let row = 0; row < 4; row++) {
-      const idx = (col * 7 + row * 3) % 5;
-      const delay = (col * 0.04 + row * 0.05).toFixed(2);
-      const fill = idx === 0 ? theme.squares[0] : theme.squares[idx];
-      bgGridSvg += `<rect x="${stripX + col * 20}" y="${stripY + row * 20}" width="14" height="14" rx="3" fill="${fill}" opacity="0.85" style="animation:fadeCycle 12s ease-in-out ${delay}s infinite"/>`;
+  let pixelGridSvg = '';
+  for (let r = 0; r < gridRows; r++) {
+    for (let c = 0; c < gridCols; c++) {
+      const px = gridX + c * gPitch;
+      const py = gridY + r * gPitch;
+      if (litMap[r][c]) {
+        const delay = (c * 0.045 + r * 0.03).toFixed(2);
+        const color = r <= 2 ? theme.squares[4] : r <= 5 ? theme.squares[3] : theme.squares[2];
+        pixelGridSvg += `<rect x="${px}" y="${py}" width="${gCell}" height="${gCell}" rx="3.5" fill="${color}" style="transform-box:fill-box;transform-origin:center;animation:buildCycle 12s ease-in-out ${delay}s infinite"/>`;
+      } else {
+        pixelGridSvg += `<rect x="${px}" y="${py}" width="${gCell}" height="${gCell}" rx="3.5" fill="${theme.squares[0]}" opacity="0.55"/>`;
+      }
     }
   }
 
@@ -390,10 +410,10 @@ async function renderHeaderCard(config, githubData, theme, fontEmbedder) {
     <rect x="-400" y="0" width="380" height="${height}" fill="url(#sweepGrad)" style="animation:lightSweep 12s ease-in-out infinite"/>
   </g>
   ${mosaicSvg}
-  ${pixelNameSvg}
-  <text x="436" y="238" class="sans" font-size="22" font-weight="600" fill="${theme.text}">${esc(config.role)}</text>
-  <text x="436" y="270" class="mono" font-size="15" fill="${theme.secondaryText}">@ ${esc(config.location)}  •  github.com/${esc(config.username)}</text>
-  ${bgGridSvg}
+  ${pixelGridSvg}
+  <text x="436" y="318" class="mono" font-size="18.5" font-weight="700" fill="${theme.text}">${esc(config.role)}</text>
+  <rect x="436" y="344" width="10" height="10" rx="2.5" fill="${theme.squares[3]}"/>
+  <text x="456" y="354" class="mono" font-size="15" fill="${theme.secondaryText}">${esc(config.location)}</text>
   `;
 
   const extraCss = `
@@ -484,7 +504,7 @@ async function renderAboutCard(config, theme, fontEmbedder) {
   });
 }
 
-async function renderStackCard(config, theme, fontEmbedder) {
+async function renderStackCard(config, theme, themeMode, fontEmbedder) {
   const width = 1280;
   const cols = 8;
   const tileW = 134;
@@ -503,15 +523,14 @@ async function renderStackCard(config, theme, fontEmbedder) {
     const x = startX + col * (tileW + gap);
     const y = startY + row * (tileH + gap);
     const delay = (idx * 0.09).toFixed(2);
-    const iconPath = getIconPath(item.slug);
-    const accent = theme.squares[(idx % 4) + 1];
+    const { path: iconPath, hex } = getIconData(item.slug);
+    const iconColor = getContrastingBrandColor(hex, themeMode, theme.text);
 
     tilesSvg += `
       <g style="transform-box:fill-box;transform-origin:center;animation:buildCycle 12s ease-in-out ${delay}s infinite, pulseGlow 12s ease-in-out ${delay}s infinite">
         <rect x="${x}" y="${y}" width="${tileW}" height="${tileH}" rx="10" fill="${theme.squares[0]}" stroke="${theme.border}" stroke-width="1.2"/>
-        <rect x="${x + 10}" y="${y + 10}" width="8" height="8" rx="2" fill="${accent}"/>
-        <g transform="translate(${x + tileW / 2 - 18}, ${y + 24}) scale(1.5)">
-          <path d="${iconPath}" fill="${theme.text}"/>
+        <g transform="translate(${x + tileW / 2 - 20}, ${y + 22}) scale(1.66)">
+          <path d="${iconPath}" fill="${iconColor}"/>
         </g>
         <text x="${x + tileW / 2}" y="${y + 94}" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="${theme.text}">${esc(item.name)}</text>
       </g>
@@ -519,8 +538,9 @@ async function renderStackCard(config, theme, fontEmbedder) {
   });
 
   const body = `
-    <text x="55" y="44" class="mono" font-size="15" font-weight="700" fill="${theme.text}">TECHNOLOGY STACK</text>
-    <text x="${width - 55}" y="44" text-anchor="end" class="mono" font-size="12.5" fill="${theme.secondaryText}">${items.length} technologies</text>
+    <rect x="55" y="33" width="10" height="10" rx="2.5" fill="${theme.squares[3]}"/>
+    <text x="74" y="44" class="mono" font-size="15" font-weight="700" fill="${theme.text}">stack</text>
+    <text x="136" y="44" class="mono" font-size="13.5" fill="${theme.secondaryText}">ls ~/stack | wc -l  ${items.length}</text>
     <line x1="55" y1="60" x2="${width - 55}" y2="60" stroke="${theme.border}" stroke-width="1"/>
     ${tilesSvg}
   `;
@@ -896,16 +916,17 @@ function getSocialButtons(config) {
   return buttons;
 }
 
-async function renderSingleLinkCard(btn, idx, theme, fontEmbedder) {
+async function renderSingleLinkCard(btn, idx, theme, themeMode, fontEmbedder) {
   const width = 300;
   const height = 140;
-  const iconPath = getIconPath(btn.slug);
+  const { path: iconPath, hex } = getIconData(btn.slug);
+  const iconColor = getContrastingBrandColor(hex, themeMode, theme.text);
   const delay = (idx * 0.14).toFixed(2);
 
   const body = `
     <rect x="20" y="20" width="10" height="10" rx="2.5" fill="${theme.squares[(idx % 4) + 1]}" style="animation:buildCycle 12s ease-in-out ${delay}s infinite"/>
     <g transform="translate(132, 28) scale(1.5)">
-      <path d="${iconPath}" fill="${theme.text}"/>
+      <path d="${iconPath}" fill="${iconColor}"/>
     </g>
     <text x="150" y="92" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="${theme.text}">${esc(btn.label)}</text>
     <text x="150" y="114" text-anchor="middle" class="mono" font-size="11" fill="${theme.secondaryText}">${esc(btn.sub)}</text>
@@ -922,7 +943,7 @@ async function renderSingleLinkCard(btn, idx, theme, fontEmbedder) {
   });
 }
 
-async function renderLinksOverviewCard(buttons, theme, fontEmbedder) {
+async function renderLinksOverviewCard(buttons, theme, themeMode, fontEmbedder) {
   const width = 1280;
   const height = 150;
   const count = buttons.length;
@@ -932,13 +953,14 @@ async function renderLinksOverviewCard(buttons, theme, fontEmbedder) {
   let itemsSvg = '';
   buttons.forEach((btn, idx) => {
     const x = startX + idx * (tileW + 18);
-    const iconPath = getIconPath(btn.slug);
+    const { path: iconPath, hex } = getIconData(btn.slug);
+    const iconColor = getContrastingBrandColor(hex, themeMode, theme.text);
     const delay = (idx * 0.15).toFixed(2);
     itemsSvg += `
       <g style="animation:buildCycle 12s ease-in-out ${delay}s infinite">
         <rect x="${x}" y="24" width="${tileW}" height="102" rx="10" fill="${theme.squares[0]}" stroke="${theme.border}" stroke-width="1.2"/>
         <g transform="translate(${x + tileW / 2 - 14}, 38) scale(1.2)">
-          <path d="${iconPath}" fill="${theme.text}"/>
+          <path d="${iconPath}" fill="${iconColor}"/>
         </g>
         <text x="${x + tileW / 2}" y="88" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="${theme.text}">${esc(btn.label)}</text>
         <text x="${x + tileW / 2}" y="108" text-anchor="middle" class="mono" font-size="11" fill="${theme.secondaryText}">${esc(btn.sub)}</text>
@@ -989,9 +1011,9 @@ async function renderFooterCard(theme, fontEmbedder) {
 
 function generateReadme(config, githubData, socialButtons) {
   const pictureBlock = (fileBase, alt, widthAttr) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="cards/${fileBase}-dark.svg?v=4" />
-  <source media="(prefers-color-scheme: light)" srcset="cards/${fileBase}-light.svg?v=4" />
-  <img src="cards/${fileBase}-dark.svg?v=4" alt="${esc(alt)}" width="${widthAttr}" />
+  <source media="(prefers-color-scheme: dark)" srcset="cards/${fileBase}-dark.svg?v=5" />
+  <source media="(prefers-color-scheme: light)" srcset="cards/${fileBase}-light.svg?v=5" />
+  <img src="cards/${fileBase}-dark.svg?v=5" alt="${esc(alt)}" width="${widthAttr}" />
 </picture>`;
 
   const projectLinks = config.projects.map((p) => {
@@ -1077,12 +1099,12 @@ async function main() {
     const tasks = [
       ['header', renderHeaderCard(config, githubData, theme, fontEmbedder)],
       ['about', renderAboutCard(config, theme, fontEmbedder)],
-      ['stack', renderStackCard(config, theme, fontEmbedder)],
+      ['stack', renderStackCard(config, theme, mode, fontEmbedder)],
       ['stats', renderStatsCard(githubData, theme, fontEmbedder)],
       ['languages', renderLanguagesCard(githubData, theme, fontEmbedder)],
       ['streak', renderStreakCard(githubData, theme, fontEmbedder)],
       ['projects-heading', renderProjectsHeadingCard(config, theme, fontEmbedder)],
-      ['links', renderLinksOverviewCard(socialButtons, theme, fontEmbedder)],
+      ['links', renderLinksOverviewCard(socialButtons, theme, mode, fontEmbedder)],
       ['footer', renderFooterCard(theme, fontEmbedder)]
     ];
 
@@ -1091,7 +1113,7 @@ async function main() {
     });
 
     socialButtons.forEach((btn, idx) => {
-      tasks.push([`link-${btn.id}`, renderSingleLinkCard(btn, idx, theme, fontEmbedder)]);
+      tasks.push([`link-${btn.id}`, renderSingleLinkCard(btn, idx, theme, mode, fontEmbedder)]);
     });
 
     const results = await Promise.all(
