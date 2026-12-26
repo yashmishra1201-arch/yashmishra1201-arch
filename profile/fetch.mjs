@@ -252,6 +252,78 @@ async function fetchGraphQL(username, token) {
   };
 }
 
+async function fetchPublicCalendar(username) {
+  try {
+    const res = await fetch(`https://github.com/users/${encodeURIComponent(username)}/contributions`, {
+      headers: { 'User-Agent': 'yashmishra1201-arch-profile-builder' }
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+
+    const totalMatch = html.match(/([0-9,]+)\s+contributions?\s+in\s+the\s+last\s+year/i);
+    const totalContributions = totalMatch ? Number(totalMatch[1].replace(/,/g, '')) : null;
+
+    // Extract tooltip counts by id if present
+    const tooltipCounts = new Map();
+    for (const m of html.matchAll(/for="([^"]+)"[^>]*>([^<]+)<\/tool-tip>/g)) {
+      const id = m[1];
+      const text = m[2].trim();
+      const numMatch = text.match(/^(\d+)\s+contribution/i);
+      tooltipCounts.set(id, numMatch ? Number(numMatch[1]) : 0);
+    }
+
+    const dayList = [];
+    for (const m of html.matchAll(/<td\b[^>]*data-date="(\d{4}-\d{2}-\d{2})"[^>]*>/g)) {
+      const tag = m[0];
+      const date = m[1];
+      const levelMatch = tag.match(/data-level="(\d)"/);
+      const idMatch = tag.match(/\bid="([^"]+)"/);
+      const level = levelMatch ? Number(levelMatch[1]) : 0;
+      const tipCount = idMatch && tooltipCounts.has(idMatch[1]) ? tooltipCounts.get(idMatch[1]) : null;
+      const contributionCount = tipCount !== null ? tipCount : level > 0 ? level : 0;
+      const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+      dayList.push({ date, contributionCount, level, weekday });
+    }
+
+    if (dayList.length === 0) return null;
+    dayList.sort((a, b) => a.date.localeCompare(b.date));
+
+    const weeks = [];
+    let currentWeek = [];
+    for (const day of dayList) {
+      if (day.weekday === 0 && currentWeek.length > 0) {
+        weeks.push({ contributionDays: currentWeek });
+        currentWeek = [];
+      }
+      currentWeek.push(day);
+    }
+    if (currentWeek.length > 0) {
+      weeks.push({ contributionDays: currentWeek });
+    }
+
+    return {
+      available: true,
+      totalContributions: totalContributions ?? dayList.reduce((s, d) => s + d.contributionCount, 0),
+      weeks
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchPublicSearchCount(query, headers) {
+  try {
+    const res = await fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(query)}&per_page=1`, {
+      headers
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return typeof json.total_count === 'number' ? json.total_count : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchPublicRestFallback(username, existing) {
   const headers = {
     'User-Agent': 'yashmishra1201-arch-profile-builder',
@@ -303,8 +375,21 @@ async function fetchPublicRestFallback(username, existing) {
   const totalStars = repos.reduce((sum, r) => sum + (r.stars || 0), 0);
   const languageStats = aggregateLanguages(repos);
 
-  // Preserve previous GraphQL-only contribution metrics if they existed and were valid
-  const prevHasCalendar = Boolean(existing?.calendar?.available);
+  const [publicCal, prCount, issueCount] = await Promise.all([
+    fetchPublicCalendar(username),
+    fetchPublicSearchCount(`author:${username} type:pr is:public`, headers),
+    fetchPublicSearchCount(`author:${username} type:issue is:public`, headers)
+  ]);
+
+  const calendar = publicCal?.available
+    ? publicCal
+    : existing?.calendar?.available
+      ? existing.calendar
+      : { available: false, totalContributions: null, weeks: [] };
+
+  const streaks = calendar.available
+    ? calculateStreaks(calendar.weeks)
+    : { currentStreak: null, longestStreak: null };
 
   return {
     source: 'rest-public',
@@ -318,18 +403,16 @@ async function fetchPublicRestFallback(username, existing) {
       publicRepos: user.public_repos ?? repos.length
     },
     stats: {
-      totalContributions: prevHasCalendar ? existing.stats.totalContributions : null,
-      pullRequests: existing?.stats?.pullRequests ?? null,
-      issues: existing?.stats?.issues ?? null,
+      totalContributions: calendar.available ? calendar.totalContributions : null,
+      pullRequests: prCount ?? existing?.stats?.pullRequests ?? null,
+      issues: issueCount ?? existing?.stats?.issues ?? null,
       stars: totalStars,
       publicRepos: user.public_repos ?? repos.length,
-      currentStreak: prevHasCalendar ? existing.stats.currentStreak : null,
-      longestStreak: prevHasCalendar ? existing.stats.longestStreak : null
+      currentStreak: streaks.currentStreak,
+      longestStreak: streaks.longestStreak
     },
     languages: languageStats,
-    calendar: prevHasCalendar
-      ? existing.calendar
-      : { available: false, totalContributions: null, weeks: [] },
+    calendar,
     repositories: repos
   };
 }
